@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Daily, so main is tested even when nothing pushes. STO-1305.
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
