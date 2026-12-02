@@ -9,6 +9,7 @@ on:
   workflow_run:
     workflows:
       - "baseline"
+      - "test"
     types: [completed]
 
 permissions: {}
