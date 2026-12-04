@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   unittest:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     strategy:
       matrix:
         python-version: ["3.9", "3.12"]

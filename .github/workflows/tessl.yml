@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   skill:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 60
     env:
       WORKSPACE: ${{ vars.TESSL_WORKSPACE }}
