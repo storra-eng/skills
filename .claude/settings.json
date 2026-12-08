@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.dev.vars)",
+      "Read(*.local.http)"
+    ]
+  }
+}
