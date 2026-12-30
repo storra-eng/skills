@@ -1,8 +1,13 @@
 # Install once per clone (worktrees share it): `pre-commit install`
 # Stdlib-only hooks live in scripts/; add language-specific hooks below as the repo grows.
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks run on commit unless they name another stage.
+default_stages: [pre-commit]
 repos:
   # Blocks new or growing files over 5,000 tokens. Shared hook (STO-1145); exemptions go in .token-budget-exempt.
   - repo: https://github.com/storra-eng/pre-commit-hooks
-    rev: v1.1.0
+    rev: v1.2.0
     hooks:
       - id: file-token-budget
+      # An agent session's commit needs an Assisted-by trailer (commit-msg).
+      - id: agent-disclosure

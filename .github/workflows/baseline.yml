@@ -78,6 +78,16 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then set --; else set -- --all-files; fi
           pre-commit run --show-diff-on-failure --color always "$@"
+      - name: commit-msg hook (agent commits need a disclosure trailer, STO-1706)
+        run: |
+          msg="$RUNNER_TEMP/commit-msg"
+          hook() { pre-commit run agent-disclosure --hook-stage commit-msg --commit-msg-filename "$msg"; }
+          unset GITHUB_ACTIONS CLAUDECODE CODEX_THREAD_ID OPENCODE
+          printf 'x\n' > "$msg"
+          hook
+          if CLAUDECODE=1 hook; then echo "::error::an agent commit without Assisted-by was accepted"; exit 1; fi
+          printf 'x\n\nAssisted-by: Claude Code (model: x, autonomous)\n' > "$msg"
+          CLAUDECODE=1 hook
       - name: pre-push hooks (tests)
         env:
           SKIP: gitleaks,${{ env.SKIP_HOOKS }}
