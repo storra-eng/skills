@@ -1,4 +1,12 @@
 name: test
+
+# This workflow is the only place the test suite runs in CI: baseline.yml's pre-push step runs the repo's
+# pre-commit config at the pre-push stage, and that config has no pre-push hook (only file-token-budget and
+# agent-disclosure, both pre-commit/commit-msg), so there is no duplicate run to dedupe and no hook id for
+# SKIP_HOOKS to skip. Dropping this workflow would drop CI tests entirely.
+# Docs-only PRs (docs/**, root *.md) skip the test steps; the matrix jobs still report, because
+# `unittest (3.9)` and `unittest (3.12)` are required checks. Markdown under a skill still runs them: the
+# tests read SKILL.md and reference files. Push, the daily schedule and manual runs always run in full.
 on:
   push:
     branches: [main]
@@ -17,9 +25,29 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.9", "3.12"]
+    permissions:
+      contents: read
+      pull-requests: read # the gate lists the PR's files
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - name: "Gate: docs-only PRs skip the tests"
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A rename counts by both paths. Fail safe: an unlistable or huge PR always runs.
+          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)'); then
+            echo "::warning::could not list PR files; running anyway"; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$(wc -l <<<"$files")" -ge 3000 ] || grep -qvE '^docs/|^[^/]+\.md$' <<<"$files"; then run=true; else run=false; fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v7
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python3 -m unittest discover -s tests -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python3 -m unittest discover -s tests -v
